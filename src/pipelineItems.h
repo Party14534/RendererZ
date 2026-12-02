@@ -1,20 +1,20 @@
 #ifndef PIPELINE_ITEMS
 #define PIPELINE_ITEMS
 
+#include "ShaderHandler.h"
 #include "System/GraphicsAPI/GraphicsPipeline.h"
-#include "System/Window.h"
 
-GraphicsPipelineItem getDLightPipelineItem(Window& win);
-GraphicsPipelineItem getSAOPipelineItem(Window& win);
-GraphicsPipelineItem getSAOBlurHPipelineItem(Window& win);
-GraphicsPipelineItem getSAOBlurPipelineItem(Window& win);
+GraphicsPipelineItem getDLightPipelineItem(ShaderHandler& handler);
+GraphicsPipelineItem getSAOPipelineItem(ShaderHandler& handler);
+GraphicsPipelineItem getSAOBlurHPipelineItem(ShaderHandler& handler);
+GraphicsPipelineItem getSAOBlurPipelineItem(ShaderHandler& handler);
 
 // OLD
-GraphicsPipelineItem getGBufferPipelineItem(Window& win);
-GraphicsPipelineItem getLightPassPipelineItem(Window& win);
+GraphicsPipelineItem getGBufferPipelineItem(ShaderHandler& handler);
+GraphicsPipelineItem getLightPassPipelineItem(ShaderHandler& handler);
 
 // NEW
-GraphicsPipelineItem getGBufferPipelineItemPBR(Window& win);
-GraphicsPipelineItem getLightPassPipelineItemPBR(Window& win);
+GraphicsPipelineItem getGBufferPipelineItemPBR(ShaderHandler& handler);
+GraphicsPipelineItem getLightPassPipelineItemPBR(ShaderHandler& handler);
 
 #endif

@@ -1,4 +1,5 @@
 #include "TestSceneOne.h"
+#include "ShaderHandler.h"
 
 namespace {
     Drawable bottom = Drawable::Plane();
@@ -98,38 +99,38 @@ Scene testSceneOne() {
                 &homer, &cow, &tung, &bottom });
 }
 
-void setUpLighting(Window &win) {
+void setUpLighting(ShaderHandler &handler) {
     PointLight l(Vec3(5, 5, 5), PointLightProperties());
     l.setColor(Color(1.f));
     l.setPos(tung.getPos() + Vec3(0, 4, 0));
     l.setIntensity(150.);
     l.properties.attenuation = Vec3(1.0, 0.045, .0075);
-    win.addPointLight(l);
+    handler.addPointLight(l);
 
     l.properties.attenuation = Vec3(1.0, 0.045, 0.0075);
     l.setColor(Color(1, 0, 0, 1));
     l.setPos(teapot.getPos() + Vec3(10, 0, 0));
     l.setIntensity(150.);
     redCube.setPos(l.getPos() + Vec3(0, -1, 0));
-    win.addPointLight(l);
+    handler.addPointLight(l);
 
     l.setColor(Color(0., 0., 1., 1.));
     l.setPos(homer.getPos() + Vec3(0, 0, 15));
     l.setIntensity(150.);
     blueCube.setPos(l.getPos() + Vec3(0, -1, 0));
-    win.addPointLight(l);
+    handler.addPointLight(l);
 
     l.setColor(Color(0., 1., 0., 1.));
     l.setPos(homer.getPos() + Vec3(0, 60, 0));
     l.setIntensity(150.);
     greenCube.setPos(l.getPos() + Vec3(0, 1, 0));
-    win.addPointLight(l);
+    handler.addPointLight(l);
 
-    win.dLight.setColor(Color(1.f, 1., 1., 1));
-    win.dLight.setDir(Vec3(-0.5f, -1.f, -0.3f));
+    handler.dLight.setColor(Color(1.f, 1., 1., 1));
+    handler.dLight.setDir(Vec3(-0.5f, -1.f, -0.3f));
 }
 
-void updateTestSceneOne(double t, Window& win) {
+void updateTestSceneOne(double t, ShaderHandler& handler) {
     whiteCube.rotateY(t);
     whiteCube.rotateX(t * 0.5f);
     redCube.rotateY(t);
@@ -147,10 +148,10 @@ void updateTestSceneOne(double t, Window& win) {
     p = Vec3(0, 0, 0) + Vec3(0, 5, 0);
     p.x += r*cos(theta);
     p.z += r*sin(theta);
-    win.pLights[0]->setPos(p);
+    handler.pLights[0]->setPos(p);
     whiteCube.setPos(p);
 
     p = tung.getPos();
-    Vec3 p2 = win.cam.GetPos();
+    Vec3 p2 = handler.win.cam.GetPos();
     tung.rotateY(std::atan2(p2.x - p.x, p2.z - p.z));
 }

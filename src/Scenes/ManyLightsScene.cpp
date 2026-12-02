@@ -1,4 +1,5 @@
 #include "ManyLightsScene.h"
+#include "ShaderHandler.h"
 #include <cstdlib>
 #include <cmath>
 
@@ -121,8 +122,8 @@ Scene testManyLightsScene() {
     return s;
 }
 
-void setUpManyPointLights(Window& win) {
-    win.dLight.setColor(Color(0.f, 0.f, 0.f, 1.));
+void setUpManyPointLights(ShaderHandler& handler) {
+    handler.dLight.setColor(Color(0.f, 0.f, 0.f, 1.));
 
     float extent = GRID_SIZE * SPACING * 0.5f;
 
@@ -138,7 +139,7 @@ void setUpManyPointLights(Window& win) {
         Vec3 center(randRange(-extent, extent), randRange(2.f, 6.f), randRange(-extent, extent));
         PointLight l(center, props);
         l.setColor(randVividColor());
-        win.addPointLight(l);
+        handler.addPointLight(l);
 
         lightMotion.push_back(LightMotion {
             center,
@@ -152,8 +153,8 @@ void setUpManyPointLights(Window& win) {
     }
 }
 
-void updateManyLightsScene(double t, Window& win) {
-    u32 count = win.pLights.size() < lightMotion.size() ? win.pLights.size() : lightMotion.size();
+void updateManyLightsScene(double t, ShaderHandler& handler) {
+    u32 count = handler.pLights.size() < lightMotion.size() ? handler.pLights.size() : lightMotion.size();
 
     for (u32 i = 0; i < count; i++) {
         const LightMotion& m = lightMotion[i];
@@ -163,6 +164,6 @@ void updateManyLightsScene(double t, Window& win) {
             sin((float)t * m.vSpeed + m.vPhase) * m.vAmplitude,
             sin(angle) * m.radius
         );
-        win.pLights[i]->setPos(pos);
+        handler.pLights[i]->setPos(pos);
     }
 }

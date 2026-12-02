@@ -2,10 +2,10 @@
 #define MANY_LIGHTS_SCENE_H
 
 #include "../Objects/Scene.h"
-#include "../System/Window.h"
+#include "../ShaderHandler.h"
 
 Scene testManyLightsScene();
-void setUpManyPointLights(Window& win);
-void updateManyLightsScene(double t, Window& win);
+void setUpManyPointLights(ShaderHandler& handler);
+void updateManyLightsScene(double t, ShaderHandler& handler);
 
 #endif

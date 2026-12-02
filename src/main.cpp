@@ -1,13 +1,5 @@
 #include "main.h"
-#include "Objects/Drawable.h"
-#include "Shaders/Material.h"
-#include "System/GraphicsAPI/GraphicsPipeline.h"
-#include "Tools/ObjectLoading.h"
-#include "Scenes/TestSceneOne.h"
-#include "Scenes/ManyLightsScene.h"
-#include "Scenes/SponzaScene.h"
 #include "global.h"
-#include "pipelineItems.h"
 
 enum class SceneMode { TestScene, ManyLights, Sponza };
 
@@ -16,16 +8,7 @@ std::vector<PointVertexAttribute> points = makeTestPointCloud();
 int main() {
     Window win(800, 600, "Test");
     win.captureMouse();
-
-    SkyBox sBox({
-            "../src/res/textures/squareKitty.jpg",
-            "../src/res/textures/squareKitty.jpg",
-            "../src/res/textures/squareKitty.jpg",
-            "../src/res/textures/squareKitty.jpg",
-            "../src/res/textures/squareKitty.jpg",
-            "../src/res/textures/squareKitty.jpg"
-    });
-    win.setSkyBox(std::make_shared<SkyBox>(sBox));
+    ShaderHandler handler(win);
 
     Scene sceneOne = testSceneOne();
     Scene lightScene = testManyLightsScene();
@@ -38,14 +21,7 @@ int main() {
 
     sceneOne.addToList({&(*car), &(*phoenix), &(*trophy)});
 
-    /* TODO: Set up points again
-    shared<PointMesh> pMesh = PointMesh::fromPoints(points);
-    pMesh->drawType = GL_POINTS;
-    Drawable cloud = Drawable(pMesh);
-    cloud.setShader(win.pointShader);
-    s1.addToList(&cloud);*/
-
-    setUpLighting(win);
+    setUpLighting(handler);
 
     SceneMode sceneMode = SceneMode::TestScene;
     bool toggleKeyWasPressed = false;
@@ -59,12 +35,12 @@ int main() {
      * BUILD PIPELINE
      */
     GraphicsPipelineItem items[6] = {
-        getDLightPipelineItem(win),
-        getGBufferPipelineItemPBR(win),
-        getSAOPipelineItem(win),
-        getSAOBlurHPipelineItem(win),
-        getSAOBlurPipelineItem(win),
-        getLightPassPipelineItemPBR(win)
+        getDLightPipelineItem(handler),
+        getGBufferPipelineItemPBR(handler),
+        getSAOPipelineItem(handler),
+        getSAOBlurHPipelineItem(handler),
+        getSAOBlurPipelineItem(handler),
+        getLightPassPipelineItemPBR(handler)
     };
 
     std::span<GraphicsPipelineItem> sItems = items;
@@ -83,7 +59,7 @@ int main() {
 
         frameCount++;
         if (t - fpsTimer >= 1.0) {
-            std::cout << "FPS: " << frameCount << " (" << win.pLights.size() << " point lights)\n";
+            std::cout << "FPS: " << frameCount << " (" << handler.pLights.size() << " point lights)\n";
             frameCount = 0;
             fpsTimer = t;
         }
@@ -95,29 +71,29 @@ int main() {
                 case SceneMode::Sponza:     sceneMode = SceneMode::TestScene;  break;
             }
 
-            win.pLights.clear();
+            handler.pLights.clear();
             switch (sceneMode) {
-                case SceneMode::TestScene:  setUpLighting(win);         break;
-                case SceneMode::ManyLights: setUpManyPointLights(win);  break;
-                case SceneMode::Sponza:     setUpSponzaLighting(win);   break;
+                case SceneMode::TestScene:  setUpLighting(handler);         break;
+                case SceneMode::ManyLights: setUpManyPointLights(handler);  break;
+                case SceneMode::Sponza:     setUpSponzaLighting(handler);   break;
             }
         }
         toggleKeyWasPressed = win.isKeyPressed(GLFW_KEY_M);
 
         if (win.isKeyPressed(GLFW_KEY_N) && !saoToggleKeyWasPressed) {
-            win.showSao = !win.showSao;
+            handler.showSao = !handler.showSao;
         }
         saoToggleKeyWasPressed = win.isKeyPressed(GLFW_KEY_N);
 
         if (win.isKeyPressed(GLFW_KEY_C) && !sao2ToggleKeyWasPressed) {
-            win.useSao = !win.useSao;
+            handler.useSao = !handler.useSao;
         }
         sao2ToggleKeyWasPressed = win.isKeyPressed(GLFW_KEY_C);
 
         switch (sceneMode) {
-            case SceneMode::TestScene:  updateTestSceneOne(t, win);   break;
-            case SceneMode::ManyLights: updateManyLightsScene(t, win); break;
-            case SceneMode::Sponza:     updateSponzaScene(t, win);     break;
+            case SceneMode::TestScene:  updateTestSceneOne(t, handler);   break;
+            case SceneMode::ManyLights: updateManyLightsScene(t, handler); break;
+            case SceneMode::Sponza:     updateSponzaScene(t, handler);     break;
         }
 
         // Handle rendering

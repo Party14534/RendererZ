@@ -17,6 +17,84 @@ uniform mat4 projection_z;
 
 uniform bool useSao_z;
 
+float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+vec3 randomVec(vec2 seed) {
+    float x = hash12(seed);
+    float y = hash12(seed + vec2(37.0, 17.0)); // offset so x and y don't correlate
+    return normalize(vec3(x * 2.0 - 1.0, y * 2.0 - 1.0, 0.0));
+}
+
+vec2 calcSAO(vec3 normal, vec3 fragPos, vec2 uv) {
+    vec3 cPos = (view_z * vec4(fragPos, 1.)).xyz;
+    float zc = cPos.z;
+    vec3 nc = normalize(mat3(view_z) * normal);
+
+    float w = resolution_z.x;
+    float h = resolution_z.y;
+    float x = gl_FragCoord.x;
+    float y = gl_FragCoord.y;
+
+    // Alchemy AO variables
+    float beta = .01; // Set for look
+    float epsilon = .000001;
+    float sigma = 1.;
+
+    // Calculate radius
+    float FOV = radians(90.);
+    float focalLen = resolution_z.y / (2. * tan(FOV * .5));
+    float wR = 1.; // World space radius
+    float radius2 = wR * wR;
+    float radius = (wR * focalLen) / -zc;
+    float tau = 14. * 1.;
+
+    //float phi = float( (30 * int(x)) ^ int(y)) + 10.*x*y;
+    float phi = hash12(vec2(x, y)) * 2. * M_PI;
+    float radiusJitter = hash12(vec2(x, y) + vec2(91.3, 47.7));
+
+    float summation = 0.;
+    float s = 18. * 1.;
+    float validCount = 0.;
+    for (float i = 0.; i < s; i++) {
+        //float a = (1. / s) * (i + .5);
+        float a = (1. / s) * (i + radiusJitter);
+        float sampleRadius = radius * a;
+        float theta = 2. * M_PI * a * tau + phi;
+        vec2 u = vec2(cos(theta), sin(theta));
+
+        vec2 sampleCoords = vec2(x, y) + sampleRadius * u;
+        vec2 sampleUv = sampleCoords / vec2(w, h);
+        if (sampleUv.x < 0. || sampleUv.x > 1. || sampleUv.y < 0. || sampleUv.y > 1.) continue;
+
+        vec3 qPos = (view_z * vec4(texture(gPosition, sampleUv).xyz, 1.)).xyz;
+        vec3 vi = qPos - cPos; // Displacement
+        summation += max(0., dot(vi, nc) + zc*beta) / (dot(vi, vi) + epsilon);
+        validCount += 1.;
+    }
+
+    float val = 1. - ((2.*sigma) / validCount) * summation;
+
+    return vec2(max(0., val), zc); // To the power of k but k is one in Alchemy AO
+}
+
+void main()
+{
+    vec3 FragPos = texture(gPosition, TexCoord).rgb;
+    vec3 Normal =  texture(gNormal, TexCoord).rgb;
+
+    vec3 viewDir = normalize(view_pos_z - FragPos);
+
+    gSAO = useSao_z ? calcSAO(Normal, FragPos, TexCoord) : vec2(1., 0.);
+}
+
+/*
+ *  Unused SSAO
+ */
+
 vec3[64] saoPoints = vec3[](
     vec3( -0.02372893145416545 ,  -0.010685747521495623 ,  0.047912920308334016 ),
     vec3( 0.030706586959765015 ,  -0.002975497907109882 ,  0.012210718316033351 ),
@@ -84,70 +162,6 @@ vec3[64] saoPoints = vec3[](
     vec3( -0.6285075086055523 ,  0.37992578309378 ,  0.40183797471171784 )
 );
 
-float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
-}
-
-vec3 randomVec(vec2 seed) {
-    float x = hash12(seed);
-    float y = hash12(seed + vec2(37.0, 17.0)); // offset so x and y don't correlate
-    return normalize(vec3(x * 2.0 - 1.0, y * 2.0 - 1.0, 0.0));
-}
-
-vec2 calcSAO(vec3 normal, vec3 fragPos, vec2 uv) {
-    vec3 cPos = (view_z * vec4(fragPos, 1.)).xyz;
-    float zc = cPos.z;
-    vec3 nc = normalize(mat3(view_z) * normal);
-
-    float w = resolution_z.x;
-    float h = resolution_z.y;
-    float x = gl_FragCoord.x;
-    float y = gl_FragCoord.y;
-
-    // Alchemy AO variables
-    float beta = .01; // Set for look
-    float epsilon = .000001;
-    float sigma = 1.;
-
-    // Calculate radius
-    float FOV = radians(90.);
-    float focalLen = resolution_z.y / (2. * tan(FOV * .5));
-    float wR = 1.; // World space radius
-    float radius2 = wR * wR;
-    float radius = (wR * focalLen) / -zc;
-    float tau = 14. * 1.;
-
-    //float phi = float( (30 * int(x)) ^ int(y)) + 10.*x*y;
-    float phi = hash12(vec2(x, y)) * 2. * M_PI;
-    float radiusJitter = hash12(vec2(x, y) + vec2(91.3, 47.7));
-
-    float summation = 0.;
-    float s = 18. * 1.;
-    float validCount = 0.;
-    for (float i = 0.; i < s; i++) {
-        //float a = (1. / s) * (i + .5);
-        float a = (1. / s) * (i + radiusJitter);
-        float sampleRadius = radius * a;
-        float theta = 2. * M_PI * a * tau + phi;
-        vec2 u = vec2(cos(theta), sin(theta));
-
-        vec2 sampleCoords = vec2(x, y) + sampleRadius * u;
-        vec2 sampleUv = sampleCoords / vec2(w, h);
-        if (sampleUv.x < 0. || sampleUv.x > 1. || sampleUv.y < 0. || sampleUv.y > 1.) continue;
-
-        vec3 qPos = (view_z * vec4(texture(gPosition, sampleUv).xyz, 1.)).xyz;
-        vec3 vi = qPos - cPos; // Displacement
-        summation += max(0., dot(vi, nc) + zc*beta) / (dot(vi, vi) + epsilon);
-        validCount += 1.;
-    }
-
-    float val = 1. - ((2.*sigma) / validCount) * summation;
-
-    return vec2(max(0., val), zc); // To the power of k but k is one in Alchemy AO
-}
-
 vec2 calcSSAO(vec3 normal, vec3 fragPos, vec2 uv) {
     vec3 viewFragPos = (view_z * vec4(fragPos, 1.)).xyz;
     vec3 viewNormal = normalize(mat3(view_z) * normal);
@@ -176,14 +190,4 @@ vec2 calcSSAO(vec3 normal, vec3 fragPos, vec2 uv) {
     }
 
     return vec2(1. - (occlusion / 64.), viewFragPos.z);
-}
-
-void main()
-{
-    vec3 FragPos = texture(gPosition, TexCoord).rgb;
-    vec3 Normal =  texture(gNormal, TexCoord).rgb;
-
-    vec3 viewDir = normalize(view_pos_z - FragPos);
-
-    gSAO = useSao_z ? calcSAO(Normal, FragPos, TexCoord) : vec2(1., 0.);
 }

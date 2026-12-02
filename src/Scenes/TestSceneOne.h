@@ -2,10 +2,10 @@
 #define TEST_SCENE_ONE_H
 
 #include "../Objects/Scene.h"
-#include "../System/Window.h"
+#include "../ShaderHandler.h"
 
 Scene testSceneOne();
-void setUpLighting(Window& win);
-void updateTestSceneOne(double t, Window& win);
+void setUpLighting(ShaderHandler& handler);
+void updateTestSceneOne(double t, ShaderHandler& handler);
 
 #endif

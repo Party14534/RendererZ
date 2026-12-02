@@ -1,54 +1,17 @@
 #include "Window.h"
 #include "Shaders/Shaders.h"
 
-// Mirrors PointLightBlock's std140 layout in lightPassFragPBR.frag.
-struct GPUPointLight {
-    float pos[4];
-    float attenuation[4];
-    float color[4];
-};
-
-static void writeVec3(float* dst, const Vec3& v) {
-    dst[0] = v.x; dst[1] = v.y; dst[2] = v.z; dst[3] = 0.f;
-}
-
 Window::Window(u32 _width, u32 _height, std::string windowName) :
     width(_width),
     height(_height),
     windowName(windowName),
     mouse((float)_width / 2.f, (float)_height / 2.f),
-    dLight(Vec3(0., -1, 0.)),
-    drawScreen(Drawable::Plane()),
     _api(std::make_shared<OpenGLAPI>(_width, _height, windowName))
 {
     api = _api;
     api->createWindow();
     width = api->width;
     height = api->height;
-
-    gBuffer.init(api->width, api->height);
-    saoBuffer.init(RED, api->width, api->height, RED, FLOAT, NEAREST, NEAREST);
-    saoBlurHBuffer.init(RED, api->width, api->height, RED, FLOAT, NEAREST, NEAREST);
-
-    int dBufferWidth = int(1024.f * (float(width) / float(height)));
-
-    dLightShadowBuffer.init(DEPTH, dBufferWidth, 1024, DEPTH, FLOAT, LINEAR, LINEAR);
-
-    gBufferShader = std::make_shared<ShaderProgram>(ShaderProgram::fromStrings(gBufferVertex, gBufferFrag));
-    dLightShader = std::make_shared<ShaderProgram>(ShaderProgram::fromStrings(dLightVertex, dLightFrag));
-    lightPassShader = std::make_shared<ShaderProgram>(ShaderProgram::fromStrings(lightPassVertex, lightPassFrag));
-    saoPassShader = std::make_shared<ShaderProgram>(ShaderProgram::fromStrings(lightPassVertex, saoPassFrag));
-    saoBlurPassShader = std::make_shared<ShaderProgram>(ShaderProgram::fromStrings(lightPassVertex, saoBlurPassFrag));
-
-
-    pointLightUBO.init(MAX_POINT_LIGHTS * sizeof(GPUPointLight), 0, DYNAMIC, 0);
-    lightPassShader->bindUniformBlock(SHADER_POINT_LIGHT_BLOCK, pointLightUBO);
-
-    // gl_PointSize in the vertex shader is ignored unless this is enabled.
-    /* TODO: POINTS
-    glEnable(GL_PROGRAM_POINT_SIZE);
-    pointShader->use();
-    pointShader->setFloat(SHADER_POINT_SIZE_UNIFORM, 8.f);*/
 
     // Create perspective matrices
     cam.BuildPerspectiveMatrices(width, height);
@@ -65,13 +28,8 @@ Window::Window(u32 _width, u32 _height, std::string windowName) :
     api->setSRGB(true);
     api->setCullFace(true);
 
-    // Initialize Lights
-    pLights = std::vector<shared<PointLight>>(0);
-
     // Reserve targets beforehand to not face large penalty at launch
     renderTargets.reserve(128);
-
-    drawScreen.setScale(Vec3(2., 2., 0.));
 }
 
 Window::~Window() {
@@ -103,130 +61,6 @@ void Window::draw(Scene& s) {
     for (auto& target : s.sceneObjects) { 
         renderTargets.push_back(target); 
     }
-}
-
-void Window::setSkyBox(shared<SkyBox> _skyBox) {
-    skyBox = _skyBox;
-}
-
-/*
- * Uniforms
- */
-void Window::setGBufferUniforms() {
-    gBufferVP = cam.GetProjectionMatrix() * cam.GetViewMatrix();
-}
-
-void Window::setDLightUniforms() {
-    calcDLightVP();
-    
-    dLightShader->setMat4(SHADER_LIGHT_SPACE_MATRIX_UNIFORM, dLightVP);
-}
-
-void Window::setLightPassUniforms() {
-    lightPassShader->use();
-
-    // Assign each G-buffer sampler its own texture unit, matching the units
-    // bound in GBuffer::bindTextures().
-    lightPassShader->bindTexture(SHADER_GPOSITION_UNIFORM, gBuffer.pos);
-    lightPassShader->bindTexture(SHADER_GNORMAL_UNIFORM, gBuffer.norm);
-    lightPassShader->bindTexture(SHADER_GALBEDO_SPEC_UNIFORM, gBuffer.albedo);
-    lightPassShader->bindTexture(SHADER_GMETALLIC_ROUGHNESS_UNIFORM, gBuffer.metallicRoughness);
-    lightPassShader->bindTexture(SHADER_GSAO_BLUR_UNIFORM, saoBuffer.tex);
-    lightPassShader->bindTexture(SHADER_DIR_SHADOW_MAP_UNIFORM, dLightShadowBuffer.tex);
-
-    setPointLightUniforms();
-
-    lightPassShader->setDirLight(dLight.getDir(), dLight.getColor());
-
-    //lightPassShader->setBool(SHADER_SKYBOX_SET_UNIFORM, skyBox != nullptr);
-
-    lightPassShader->setInt(SHADER_POINT_LIGHT_COUNT, pLights.size());
-
-    lightPassShader->setVec3(SHADER_VIEW_POSITION_UNIFORM, cam.GetPos());
-
-    lightPassShader->setMat4(SHADER_VIEW_SET_UNIFORM, cam.GetViewMatrix());
-    lightPassShader->setMat4(SHADER_PROJECTION_SET_UNIFORM, cam.GetProjectionMatrix());
-
-    lightPassShader->setMat4(SHADER_LIGHT_SPACE_MATRIX_UNIFORM, dLightVP);
-
-    lightPassShader->setBool(SHADER_SHOW_SAO_UNIFORM, showSao);
-}
-
-void Window::setSAOPassUniforms() {
-    saoPassShader->use();
-
-    saoPassShader->bindTexture(SHADER_GPOSITION_UNIFORM, gBuffer.pos);
-    saoPassShader->bindTexture(SHADER_GNORMAL_UNIFORM, gBuffer.norm);
-
-    saoPassShader->setVec3(SHADER_VIEW_POSITION_UNIFORM, cam.GetPos());
-
-    saoPassShader->setVec2(SHADER_RESOLUTION_UNIFORM, Vec2(width, height));
-
-    saoPassShader->setMat4(SHADER_VIEW_SET_UNIFORM, cam.GetViewMatrix());
-    saoPassShader->setMat4(SHADER_PROJECTION_SET_UNIFORM, cam.GetProjectionMatrix());
-    saoPassShader->setBool(SHADER_USE_SAO_UNIFORM, useSao);
-}
-
-void Window::setSAOBlurPassUniforms(Vec2 direction, const Texture& texture) {
-    saoBlurPassShader->use();
-    saoBlurPassShader->bindTexture(SHADER_GSAO_UNIFORM, texture);
-    saoBlurPassShader->setVec2(SHADER_SAO_BLUR_DIRECTION_UNIFORM, direction);
-    saoBlurPassShader->setVec2(SHADER_RESOLUTION_UNIFORM, Vec2(width, height));
-}
-
-void Window::setPointLightUniforms() {
-    u32 count = pLights.size() < MAX_POINT_LIGHTS ? pLights.size() : MAX_POINT_LIGHTS;
-
-    std::vector<GPUPointLight> data(count);
-    for (u32 i = 0; i < count; i++) {
-        const shared<PointLight>& l = pLights[i];
-        writeVec3(data[i].pos, l->getPos());
-        writeVec3(data[i].attenuation, l->properties.attenuation);
-        writeVec3(data[i].color, Vec3(l->getColor().toRGB()) * l->properties.intensity);
-    }
-
-    pointLightUBO.bind();
-    glBufferSubData(GL_UNIFORM_BUFFER, 0, count * sizeof(GPUPointLight), data.data());
-}
-
-void Window::calcDLightVP() {
-    double near = 0.1;
-    double extent = 24.;
-    double shadowDistance = 100.;
-    double far = shadowDistance + extent;
-
-    Vec3 lightDir = dLight.getDir().normalize();
-    Vec3 up(0., 1., 0.);
-
-    // Basis matching lookAt()'s internal axes, so the snap below happens
-    // in the same space as the shadow map's texel grid.
-    Vec3 direction = lightDir * -1.f;
-    Vec3 right = up.cross(direction).normalize();
-    Vec3 camUp = direction.cross(right);
-
-    // Snap the shadow camera's position to whole shadow-map texels so it
-    // moves in fixed-size steps instead of drifting continuously as the
-    // camera moves; otherwise each texel covers a different world-space
-    // patch every frame and shadow edges shimmer.
-    double texelSizeX = (extent * 2.) / double(dLightShadowBuffer.width);
-    double texelSizeY = (extent * 2.) / double(dLightShadowBuffer.height);
-
-    Vec3 camPos = cam.GetPos();
-    //camPos = Vec3(0., 0., 0.);
-    float u = camPos.dot(right);
-    float w = camPos.dot(camUp);
-    float depth = camPos.dot(direction);
-
-    u = float(std::floor(u / texelSizeX) * texelSizeX);
-    w = float(std::floor(w / texelSizeY) * texelSizeY);
-
-    Vec3 target = right * u + camUp * w + direction * depth;
-    Vec3 eye = target - lightDir * shadowDistance;
-
-    Mat4D p = cam.CreateOrthographicMatrix(near, far, extent, -extent, extent, -extent);
-    Mat4D v = lookAt(eye, target, up);
-
-    dLightVP = p * v;
 }
 
 
@@ -277,19 +111,6 @@ void Window::uncaptureMouse() {
 
 bool Window::isKeyPressed(u32 keycode) {
     return api->isKeyPressed(keycode);
-}
-
-/*
- * Lighting
- */
-void Window::addPointLight(PointLight p) {
-    pLights.emplace_back(std::make_shared<PointLight>(p));
-    // TODO: Update shader stuff
-}
-
-void Window::removePointLight(u32 i) {
-    pLights.erase(pLights.begin() + i);
-    // TODO: Update shader stuff
 }
 
 /*

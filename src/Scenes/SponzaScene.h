@@ -2,10 +2,10 @@
 #define SPONZA_SCENE_H
 
 #include "../Objects/Drawable.h"
-#include "../System/Window.h"
+#include "../ShaderHandler.h"
 
 shared<ComplexDrawable> loadSponza();
-void setUpSponzaLighting(Window& win);
-void updateSponzaScene(double t, Window& win);
+void setUpSponzaLighting(ShaderHandler& handler);
+void updateSponzaScene(double t, ShaderHandler& handler);
 
 #endif

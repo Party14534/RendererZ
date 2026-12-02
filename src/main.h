@@ -6,6 +6,15 @@
 #include "Objects/Primitives.h"
 #include "Shaders/Shaders.h"
 #include "Input/Input.h"
+#include "Objects/Drawable.h"
+#include "ShaderHandler.h"
+#include "Shaders/Material.h"
+#include "System/GraphicsAPI/GraphicsPipeline.h"
+#include "Tools/ObjectLoading.h"
+#include "Scenes/TestSceneOne.h"
+#include "Scenes/ManyLightsScene.h"
+#include "Scenes/SponzaScene.h"
+#include "pipelineItems.h"
 
 
 void processInput(Window& win);

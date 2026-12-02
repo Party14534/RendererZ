@@ -1,129 +1,130 @@
 #include "pipelineItems.h"
+#include "ShaderHandler.h"
 #include "System/GraphicsAPI/GraphicsPipeline.h"
 
-GraphicsPipelineItem getDLightPipelineItem(Window& win) {
-    Callback begin = [&win] {
+GraphicsPipelineItem getDLightPipelineItem(ShaderHandler& handler) {
+    Callback begin = [&handler] {
         glViewport(0, 0, 
-                win.dLightShadowBuffer.width,
-                win.dLightShadowBuffer.height);
+                handler.dLightShadowBuffer.width,
+                handler.dLightShadowBuffer.height);
         api->setCullFace(false);
         
-        win.dLightShadowBuffer.bind();
+        handler.dLightShadowBuffer.bind();
         glClear(GL_DEPTH_BUFFER_BIT);
 
 
-        win.dLightShader->use();
-        win.dLightShadowBuffer.bind();
-        win.setDLightUniforms();
+        handler.dLightShader->use();
+        handler.dLightShadowBuffer.bind();
+        handler.setDLightUniforms();
     };
 
-    Callback end = [&win] {
+    Callback end = [&handler] {
         api->setCullFace(true);
-        win.dLightShadowBuffer.unbind();
-        glViewport(0, 0, win.width, win.height);
+        handler.dLightShadowBuffer.unbind();
+        glViewport(0, 0, handler.win.width, handler.win.height);
     };
 
 
     return GraphicsPipelineItem::Geometry(
-            win.dLightShader,
+            handler.dLightShader,
             begin,
             end,
-            win.dLightVP);
+            handler.dLightVP);
 }
 
 /*
  * PBR
  */
-GraphicsPipelineItem getGBufferPipelineItemPBR(Window& win) {
-    Callback begin = [&win] {
-        win.gBuffer.bind();
+GraphicsPipelineItem getGBufferPipelineItemPBR(ShaderHandler& handler) {
+    Callback begin = [&handler] {
+        handler.gBuffer.bind();
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        win.setGBufferUniforms();
+        handler.setGBufferUniforms();
 
         api->setCullFace(true);
     };
 
-    Callback end = [&win] {
-        win.gBuffer.unbind();
+    Callback end = [&handler] {
+        handler.gBuffer.unbind();
     };
 
 
     return GraphicsPipelineItem::Geometry(
-            win.gBufferShader,
+            handler.gBufferShader,
             begin,
             end,
-            win.gBufferVP);
+            handler.gBufferVP);
 }
 
-GraphicsPipelineItem getSAOPipelineItem(Window& win) {
-    Callback begin = [&win] {
-        win.saoBuffer.bind();
+GraphicsPipelineItem getSAOPipelineItem(ShaderHandler& handler) {
+    Callback begin = [&handler] {
+        handler.saoBuffer.bind();
         glClear(GL_COLOR_BUFFER_BIT);
         api->setCullFace(false);
-        win.saoPassShader->use();
-        win.setSAOPassUniforms();
+        handler.saoPassShader->use();
+        handler.setSAOPassUniforms();
     };
 
-    Callback end = [&win] {
-        win.saoBuffer.unbind();
+    Callback end = [&handler] {
+        handler.saoBuffer.unbind();
     };
 
     return GraphicsPipelineItem::PostProcessing(
-            win.saoPassShader,
+            handler.saoPassShader,
             begin,
             end,
-            win.drawScreen);
+            handler.drawScreen);
 }
 
-GraphicsPipelineItem getSAOBlurHPipelineItem(Window& win) {
-    Callback begin = [&win] {
-        win.saoBlurHBuffer.bind();
+GraphicsPipelineItem getSAOBlurHPipelineItem(ShaderHandler& handler) {
+    Callback begin = [&handler] {
+        handler.saoBlurHBuffer.bind();
         glClear(GL_COLOR_BUFFER_BIT);
-        win.setSAOBlurPassUniforms(Vec2(1., 0.), win.saoBuffer.tex);
+        handler.setSAOBlurPassUniforms(Vec2(1., 0.), handler.saoBuffer.tex);
     };
 
-    Callback end = [&win] {
-        win.saoBlurHBuffer.unbind();
+    Callback end = [&handler] {
+        handler.saoBlurHBuffer.unbind();
     };
 
     return GraphicsPipelineItem::PostProcessing(
-            win.saoBlurPassShader,
+            handler.saoBlurPassShader,
             begin,
             end,
-            win.drawScreen);
+            handler.drawScreen);
 }
 
-GraphicsPipelineItem getSAOBlurPipelineItem(Window& win) {
-    Callback begin = [&win] {
-        win.saoBuffer.bind();
+GraphicsPipelineItem getSAOBlurPipelineItem(ShaderHandler& handler) {
+    Callback begin = [&handler] {
+        handler.saoBuffer.bind();
         glClear(GL_COLOR_BUFFER_BIT);
-        win.setSAOBlurPassUniforms(Vec2(0., 1.), win.saoBlurHBuffer.tex);
+        handler.setSAOBlurPassUniforms(Vec2(0., 1.), handler.saoBlurHBuffer.tex);
     };
 
-    Callback end = [&win] {
-        win.saoBuffer.unbind();
+    Callback end = [&handler] {
+        handler.saoBuffer.unbind();
     };
 
     return GraphicsPipelineItem::PostProcessing(
-            win.saoBlurPassShader,
+            handler.saoBlurPassShader,
             begin,
             end,
-            win.drawScreen);
+            handler.drawScreen);
 }
 
-GraphicsPipelineItem getLightPassPipelineItemPBR(Window& win) {
-    Callback begin = [&win] {
+GraphicsPipelineItem getLightPassPipelineItemPBR(ShaderHandler& handler) {
+    Callback begin = [&handler] {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        win.setLightPassUniforms();
+        handler.setLightPassUniforms();
     };
 
-    Callback end = [&win] {
+    Callback end = [&handler] {
         api->setCullFace(false);
     };
 
     return GraphicsPipelineItem::PostProcessing(
-            win.lightPassShader,
+            handler.lightPassShader,
             begin,
             end,
-            win.drawScreen);
+            handler.drawScreen);
 }
