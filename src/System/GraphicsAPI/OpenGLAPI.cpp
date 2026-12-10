@@ -281,3 +281,36 @@ void OpenGLAPI::setCursorPosCallback(GLFWcursorposfun callback) {
 void OpenGLAPI::drawElements(DrawType type, u32 size, DataType dataType) {
     glDrawElements(type, size, dataType, 0);
 }
+
+/*
+ * Queries
+ */
+
+std::vector<u32> OpenGLAPI::generateQueries() {
+    std::vector<u32> queries(2);
+    glGenQueries(2, queries.data());
+
+    return queries;
+}
+
+void OpenGLAPI::beginQuery(QueryType type, u32 QueryID) {
+    glBeginQuery(type, QueryID);
+}
+
+void OpenGLAPI::endQuery(QueryType type) {
+    glEndQuery(type);
+}
+
+u64 OpenGLAPI::getQueryResult(u32 QueryID) {
+    i32 available = 0;
+
+    // Check if finished processing
+    glGetQueryObjectiv(QueryID, GL_QUERY_RESULT_AVAILABLE, &available);
+
+    if (!available) return 0.f;
+    u64 result = 0;
+
+    glGetQueryObjectui64v(QueryID, GL_QUERY_RESULT, &result);
+
+    return result;
+}

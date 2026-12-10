@@ -29,7 +29,8 @@ GraphicsPipelineItem getDLightPipelineItem(ShaderHandler& handler) {
             handler.dLightShader,
             begin,
             end,
-            handler.dLightVP);
+            handler.dLightVP,
+            "DLight");
 }
 
 /*
@@ -53,7 +54,8 @@ GraphicsPipelineItem getGBufferPipelineItemPBR(ShaderHandler& handler) {
             handler.gBufferShader,
             begin,
             end,
-            handler.gBufferVP);
+            handler.gBufferVP,
+            "GBuffer");
 }
 
 GraphicsPipelineItem getSAOPipelineItem(ShaderHandler& handler) {
@@ -73,7 +75,8 @@ GraphicsPipelineItem getSAOPipelineItem(ShaderHandler& handler) {
             handler.saoPassShader,
             begin,
             end,
-            handler.drawScreen);
+            handler.drawScreen,
+            "SAO");
 }
 
 GraphicsPipelineItem getSAOBlurHPipelineItem(ShaderHandler& handler) {
@@ -91,7 +94,8 @@ GraphicsPipelineItem getSAOBlurHPipelineItem(ShaderHandler& handler) {
             handler.saoBlurPassShader,
             begin,
             end,
-            handler.drawScreen);
+            handler.drawScreen,
+            "SAO Blur");
 }
 
 GraphicsPipelineItem getSAOBlurPipelineItem(ShaderHandler& handler) {
@@ -109,7 +113,8 @@ GraphicsPipelineItem getSAOBlurPipelineItem(ShaderHandler& handler) {
             handler.saoBlurPassShader,
             begin,
             end,
-            handler.drawScreen);
+            handler.drawScreen,
+            "SAO Blur 2");
 }
 
 GraphicsPipelineItem getLightPassPipelineItemPBR(ShaderHandler& handler) {
@@ -126,5 +131,6 @@ GraphicsPipelineItem getLightPassPipelineItemPBR(ShaderHandler& handler) {
             handler.lightPassShader,
             begin,
             end,
-            handler.drawScreen);
+            handler.drawScreen,
+            "Light Pass");
 }

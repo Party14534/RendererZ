@@ -44,7 +44,7 @@ int main() {
     };
 
     std::span<GraphicsPipelineItem> sItems = items;
-    GraphicsPipeline pipeline(sItems);
+    GraphicsPipeline pipeline(sItems, api);
 
     while(win.isOpen())
     {
@@ -112,6 +112,13 @@ int main() {
         }
 
         win.display(pipeline);
+
+        // Shader Program time;
+        for(auto& item : pipeline.items) {
+            std::cout << item.name.value() << ": " << item.executionTime << "ms\n";
+        }
+        std::cout << "\n";
+
     }
 
     return 0;

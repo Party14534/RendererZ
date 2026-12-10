@@ -86,6 +86,12 @@ enum DataType {
     UNSIGNED_INT = GL_UNSIGNED_INT
 };
 
+enum QueryType {
+    SAMPLES_PASSED = GL_SAMPLES_PASSED,
+    PRIMITIVES_GENERATED = GL_PRIMITIVES_GENERATED,
+    TIME_ELAPSED = GL_TIME_ELAPSED
+};
+
 struct GraphicsAPI {
     public:
         u32 width, height;
@@ -157,6 +163,12 @@ struct GraphicsAPI {
 
         // Drawing
         virtual void drawElements(DrawType type, u32 size, DataType dataType) = 0;
+
+        // Queries
+        virtual std::vector<u32> generateQueries() = 0;
+        virtual void beginQuery(QueryType type, u32 QueryID) = 0;
+        virtual void endQuery(QueryType type) = 0;
+        virtual u64 getQueryResult(u32 QueryID) = 0;
 };
 
 struct OpenGLAPI : public GraphicsAPI {
@@ -227,6 +239,12 @@ struct OpenGLAPI : public GraphicsAPI {
 
         // Drawing
         void drawElements(DrawType type, u32 size, DataType dataType);
+
+        // Queries
+        std::vector<u32> generateQueries();
+        void beginQuery(QueryType type, u32 QueryID);
+        void endQuery(QueryType type);
+        u64 getQueryResult(u32 QueryID);
 
     private:
         GLFWwindow* window;
