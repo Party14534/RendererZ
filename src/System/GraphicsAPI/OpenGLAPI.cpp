@@ -34,6 +34,15 @@ void OpenGLAPI::createWindow() {
         exit(1);
     }
     glfwMakeContextCurrent(window);
+    
+    // Turn on adaptive vsync if it is supported, else turn off vsync
+    if (glfwExtensionSupported("WGL_EXT_swap_control_tear") || 
+        glfwExtensionSupported("GLX_EXT_swap_control_tear")) 
+    {
+        glfwSwapInterval(-1);
+    } else {
+        glfwSwapInterval(0);
+    }
 
     // Initialize glad
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
