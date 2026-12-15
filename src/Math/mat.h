@@ -2,6 +2,7 @@
 #define MAT_H
 
 #include "vec.h"
+#include <span>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -80,6 +81,7 @@ struct Mat4 {
     };
 
     Mat4() = default;
+    Mat4(std::span<float> _values);
     Mat4(std::initializer_list<float> _values);
 
     float get(size_t i, size_t j) const { return values[i * 4 + j]; }
@@ -87,6 +89,7 @@ struct Mat4 {
 
     Mat4 operator*(const Mat4& other) const;
     Vec4 operator*(const Vec4& v) const;
+    Mat4 transpose() const;
 };
 
 struct Mat4D {
@@ -98,6 +101,7 @@ struct Mat4D {
     };
 
     Mat4D() = default;
+    Mat4D(std::span<double> _values);
     Mat4D(std::initializer_list<double> _values);
 
     double get(size_t i, size_t j) const { return values[i * 4 + j]; }
@@ -105,6 +109,7 @@ struct Mat4D {
 
     Mat4D operator*(const Mat4D& other) const;
     Vec4 operator*(const Vec4& v) const;
+    Mat4D transpose() const;
 
     MatD toMatD() const;
 };

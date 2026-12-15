@@ -175,6 +175,10 @@ void OpenGLAPI::enableVertexAttributeArray(u32 index) {
     glEnableVertexAttribArray(index);
 }
 
+void OpenGLAPI::setAttributeDivisor(u32 index, u32 divisor) {
+    glVertexAttribDivisor(index, divisor);
+}
+
 void OpenGLAPI::deleteBuffer(u32* ID) {
     glDeleteBuffers(1, ID);
 }
@@ -289,6 +293,10 @@ void OpenGLAPI::setCursorPosCallback(GLFWcursorposfun callback) {
 
 void OpenGLAPI::drawElements(DrawType type, u32 size, DataType dataType) {
     glDrawElements(type, size, dataType, 0);
+}
+
+void OpenGLAPI::drawElementsInstanced(DrawType drawType, u32 count, DataType dataType, u32 instanceCount) {
+    glDrawElementsInstanced(drawType, count, dataType, 0, instanceCount);
 }
 
 /*

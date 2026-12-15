@@ -9,6 +9,7 @@
 
 #include "../Math/math.h"
 #include "../System/Buffer/Buffer.h"
+#include "InstanceData.h"
 
 struct VertexAttribute {
     float x, y, z, xn, yn, zn, u, v, xt, yt, zt, xbt, ybt, zbt;
@@ -44,6 +45,7 @@ class Mesh {
         Mesh& operator=(Mesh&&) noexcept;
 
         virtual void draw();                          // bind VAO + glDrawElements(indexCount)
+        virtual void drawInstanced(ArrayBuffer& instanceBuffer, u32 instanceCount);
         virtual void generateNormals();
         virtual void generateTangents();
         virtual void init();

@@ -1,5 +1,7 @@
 #include "Buffer.h"
 
+Buffer::Buffer() { }
+
 Buffer::~Buffer() {
     api->deleteBuffer(&ID);
 }

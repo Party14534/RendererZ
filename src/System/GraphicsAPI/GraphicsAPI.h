@@ -126,6 +126,7 @@ struct GraphicsAPI {
                 DataType type, bool normalized, u32 stride,
                 const void* offset) = 0;
         virtual void enableVertexAttributeArray(u32 index) = 0;
+        virtual void setAttributeDivisor(u32 index, u32 divisor) = 0;
 
         virtual void deleteBuffer(u32* ID) = 0;
         virtual void deleteVertexArrays(u32* ID) = 0;
@@ -163,6 +164,8 @@ struct GraphicsAPI {
 
         // Drawing
         virtual void drawElements(DrawType type, u32 size, DataType dataType) = 0;
+        virtual void drawElementsInstanced(DrawType drawType, u32 count,
+                DataType dataType, u32 instanceCount) = 0;
 
         // Queries
         virtual std::vector<u32> generateQueries() = 0;
@@ -202,6 +205,7 @@ struct OpenGLAPI : public GraphicsAPI {
                 DataType type, bool normalized, u32 stride,
                 const void* offset);
         void enableVertexAttributeArray(u32 index);
+        void setAttributeDivisor(u32 index, u32 divisor);
 
         void deleteBuffer(u32* ID);
         void deleteVertexArrays(u32* ID);
@@ -239,6 +243,8 @@ struct OpenGLAPI : public GraphicsAPI {
 
         // Drawing
         void drawElements(DrawType type, u32 size, DataType dataType);
+        void drawElementsInstanced(DrawType drawType, u32 count,
+                DataType dataType, u32 instanceCount);
 
         // Queries
         std::vector<u32> generateQueries();

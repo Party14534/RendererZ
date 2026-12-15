@@ -1,5 +1,9 @@
 #include "Drawable.h"
+#include "Objects/InstanceData.h"
 #include "Shaders/Material.h"
+#include "Shaders/Shaders.h"
+#include "System/Buffer/Buffer.h"
+#include "types.h"
 
 /*
  * Complex Drawable
@@ -48,17 +52,20 @@ void Drawable::rotateZ(float angle) {
     transform.rotation.z = angle;
 }
 
-/*void Drawable::setShader(shared<Shader> _shader) {
-    shader = _shader;
-}*/
-
 void Drawable::setUVScale(Vec2 scale) { uvScale = scale; }
 Vec2 Drawable::getUVScale() const { return uvScale; }
 
 void Drawable::draw(shared<ShaderProgram> shader, const Mat4D& vp) {
-    Mat4D mvp = vp * transform.GetModelMatD();
-    shader->setMat4(SHADER_MODEL_SET_UNIFORM, transform.GetModelMat());
-    shader->setMat4(SHADER_MVP_SET_UNIFORM, mvp);
+    Mat4 model = transform.GetModelMat().transpose();
+    if (instanceBuffer == nullptr) {
+        instanceBuffer = std::make_shared<ArrayBuffer>();
+        instanceBuffer->init(sizeof(InstanceData), 
+                model.values, DYNAMIC, 0);
+    } else {
+        instanceBuffer->updateData(0, sizeof(InstanceData), model.values);
+    }
+
+    shader->setMat4(SHADER_VP_SET_UNIFORM, vp);
 
     if (material != nullptr) {
         shader->setVec3(SHADER_COLOR_UNIFORM, material->color.toRGB());
@@ -67,15 +74,74 @@ void Drawable::draw(shared<ShaderProgram> shader, const Mat4D& vp) {
 
     shader->setVec2(SHADER_UV_SCALE_UNIFORM, uvScale);
 
-    mesh->draw();
+    mesh->drawInstanced(*instanceBuffer, 1);
 }
 
 void Drawable::drawLightPass(shared<ShaderProgram> shader) {
-    shader->setMat4(SHADER_MODEL_SET_UNIFORM, transform.GetModelMat());
-
-    mesh->draw();
+    Mat4 model = transform.GetModelMat().transpose();
+    if (instanceBuffer == nullptr) {
+        instanceBuffer = std::make_shared<ArrayBuffer>();
+        instanceBuffer->init(sizeof(InstanceData), 
+                model.values, STATIC, 0);
+    }
+    mesh->drawInstanced(*instanceBuffer, 1);
 }
 
+/*
+ * Instanced Drawable
+ */
+InstancedDrawable::InstancedDrawable(shared<Mesh> _mesh, shared<Material> _material,
+        u32 _count) : 
+    mesh(_mesh),
+    material(_material),
+    count(_count),
+    transforms(_count),
+    gpuData(_count)
+{ }
+
+Transform& InstancedDrawable::operator[](size_t i) {
+    dirty = true;
+    return transforms[i];
+}
+
+size_t InstancedDrawable::size() const { return count; }
+
+void InstancedDrawable::init() {
+    instanceBuffer.init(count * sizeof(InstanceData), gpuData.data(), DYNAMIC, 0);
+
+    initialized = true;
+}
+
+void InstancedDrawable::rebuild() {
+    for(u32 i = 0; i < transforms.size(); i++) {
+        gpuData[i].model = transforms[i].GetModelMat().transpose();
+    }
+
+    instanceBuffer.updateData(0,
+            count * sizeof(InstanceData), gpuData.data());
+
+    dirty = false;
+}
+
+void InstancedDrawable::draw(shared<ShaderProgram> shader, const Mat4D &vp) {
+    if (!initialized) { init(); }
+    if (dirty) { rebuild(); }
+
+    shader->setMat4(SHADER_VP_SET_UNIFORM, vp);
+
+    if (material != nullptr) {
+        shader->setVec3(SHADER_COLOR_UNIFORM, material->color.toRGB());
+        material->setMaterial(shader);
+    }     
+
+    shader->setVec2(SHADER_UV_SCALE_UNIFORM, uvScale);
+
+    mesh->drawInstanced(instanceBuffer, count);
+}
+
+/*
+ * Transform
+ */
 Mat4 Transform::GetModelMat() {
     // Rotations
     float cx = cos(rotation.x);

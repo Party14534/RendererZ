@@ -171,6 +171,20 @@ void Mesh::draw() {
     VAO.unbind();
 }
 
+void Mesh::drawInstanced(ArrayBuffer& instanceBuffer, u32 instanceCount) {
+    if (!initialized) init();
+    VAO.bind();
+    instanceBuffer.bind();
+    for (u32 i = 0; i < 4; i++) {
+        api->setVertexAttribute(5 + i, 4, FLOAT, false,
+                sizeof(InstanceData), (void*)(i * 4 * sizeof(float)));
+        api->enableVertexAttributeArray(5 + i);
+        api->setAttributeDivisor(5 + i, 1);
+    }
+    api->drawElementsInstanced(drawType, indices.size(), UNSIGNED_INT, instanceCount);
+    VAO.unbind();
+}
+
 
 /*
  * Point Mesh

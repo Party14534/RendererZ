@@ -6,9 +6,12 @@
 #include "../GraphicsAPI/GraphicsAPI.h"
 
 struct Buffer {
-    u32 ID, size, index;
+    u32 ID = 0, size = 0, index = 0;
 
+    Buffer();
     ~Buffer();
+    Buffer(const Buffer&)            = delete;      // GL handles aren't copyable...
+    Buffer& operator=(const Buffer&) = delete;
 
     virtual void init(const u32 size, const void* data,
             const BufferDrawType drawType, const u32 index) = 0;

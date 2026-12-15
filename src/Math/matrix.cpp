@@ -397,6 +397,10 @@ MatD MatD::getIdentity(const size_t s) {
  * Mat4
  */
 
+Mat4::Mat4(std::span<float> _values) {
+    std::copy(_values.begin(), _values.end(), values);
+}
+
 Mat4::Mat4(std::initializer_list<float> _values) {
     std::copy(_values.begin(), _values.end(), values);
 }
@@ -431,9 +435,24 @@ Vec4 Mat4::operator*(const Vec4& vec) const {
     return output;
 }
 
+Mat4 Mat4::transpose() const {
+    Mat4 out;
+    for (size_t r = 0; r < 4; r++) {
+        for (size_t c = 0; c < 4; c++) {
+            out.values[c * 4 + r] = values[r * 4 + c];
+        }
+    }
+
+    return out;
+}
+
 /*
  * Mat4D
  */
+
+Mat4D::Mat4D(std::span<double> _values) {
+    std::copy(_values.begin(), _values.end(), values);
+}
 
 Mat4D::Mat4D(std::initializer_list<double> _values) {
     std::copy(_values.begin(), _values.end(), values);
@@ -467,6 +486,17 @@ Vec4 Mat4D::operator*(const Vec4& vec) const {
     }
 
     return output;
+}
+
+Mat4D Mat4D::transpose() const {
+    Mat4D out;
+    for (size_t r = 0; r < 4; r++) {
+        for (size_t c = 0; c < 4; c++) {
+            out.values[c * 4 + r] = values[r * 4 + c];
+        }
+    }
+
+    return out;
 }
 
 MatD Mat4D::toMatD() const {
