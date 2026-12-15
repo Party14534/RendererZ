@@ -17,7 +17,7 @@
 #include "pipelineItems.h"
 
 
-void processInput(Window& win);
+void processInput(Window& win, float deltaT);
 std::vector<PointVertexAttribute> makeTestPointCloud();
 void applyGravity(std::vector<PointVertexAttribute>& points);
 

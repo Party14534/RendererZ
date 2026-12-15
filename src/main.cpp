@@ -3,8 +3,6 @@
 
 enum class SceneMode { TestScene, ManyLights, Sponza };
 
-std::vector<PointVertexAttribute> points = makeTestPointCloud();
-
 int main() {
     Window win(800, 600, "Test");
     win.captureMouse();
@@ -46,16 +44,20 @@ int main() {
     std::span<GraphicsPipelineItem> sItems = items;
     GraphicsPipeline pipeline(sItems, api);
 
+    double prevTime = fpsTimer;
+
     while(win.isOpen())
     {
+        double t = glfwGetTime();
+        float deltaT = t - prevTime; 
+        prevTime = t;
+
         // Poll events
         win.pollEvents();
-        processInput(win);
+        processInput(win, deltaT);
 
         //applyGravity(pMesh->points);
         //pMesh->updateBuffer();
-
-        double t = glfwGetTime();
 
         frameCount++;
         if (t - fpsTimer >= 1.0) {
@@ -117,16 +119,16 @@ int main() {
         for(auto& item : pipeline.items) {
             std::cout << item.name.value() << ": " << item.executionTime << "ms\n";
         }
-        std::cout << "\n";
+        std::cout << deltaT << "\n";
 
     }
 
     return 0;
 }
 
-void processInput(Window& win) {
+void processInput(Window& win, float deltaT) {
     static bool escapePressed = false;
-    float camSpeed = 0.05f;
+    float camSpeed = 4.f * deltaT;
     if (win.isKeyPressed(GLFW_KEY_LEFT_SHIFT)) {
         camSpeed *= 2.f;
     }
