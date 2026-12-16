@@ -41,13 +41,13 @@ vec2 calcSAO(vec3 normal, vec3 fragPos, vec2 uv) {
 
     // Alchemy AO variables
     float beta = .01; // Set for look
-    float epsilon = .000001;
+    float epsilon = .06;
     float sigma = 1.;
 
     // Calculate radius
     float FOV = radians(90.);
     float focalLen = resolution_z.y / (2. * tan(FOV * .5));
-    float wR = 1.; // World space radius
+    float wR = .3; // World space radius
     float radius2 = wR * wR;
     float radius = (wR * focalLen) / -zc;
     float tau = 14. * 1.;
@@ -72,6 +72,7 @@ vec2 calcSAO(vec3 normal, vec3 fragPos, vec2 uv) {
 
         vec3 qPos = (view_z * vec4(texture(gPosition, sampleUv).xyz, 1.)).xyz;
         vec3 vi = qPos - cPos; // Displacement
+        if (dot(vi, vi) > radius2) continue;
         summation += max(0., dot(vi, nc) + zc*beta) / (dot(vi, vi) + epsilon);
         validCount += 1.;
     }

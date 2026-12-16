@@ -24,8 +24,8 @@ ShaderHandler::ShaderHandler(Window& _win) :
     u32 height = _win.height;
 
     gBuffer.init(api->width, api->height);
-    saoBuffer.init(RED, api->width, api->height, RED, FLOAT, NEAREST, NEAREST);
-    saoBlurHBuffer.init(RED, api->width, api->height, RED, FLOAT, NEAREST, NEAREST);
+    saoBuffer.init(RG16, api->width, api->height, RG, FLOAT, NEAREST, NEAREST);
+    saoBlurHBuffer.init(RG16, api->width, api->height, RG, FLOAT, NEAREST, NEAREST);
 
     int dBufferWidth = int(1024.f * (float(width) / float(height)));
 
@@ -133,8 +133,8 @@ void ShaderHandler::setPointLightUniforms() {
 
 void ShaderHandler::calcDLightVP() {
     double near = 0.1;
-    double extent = 24.;
-    double shadowDistance = 100.;
+    double extent = 32.;
+    double shadowDistance = 10000.;
     double far = shadowDistance + extent;
 
     Vec3 lightDir = dLight.getDir().normalize();
