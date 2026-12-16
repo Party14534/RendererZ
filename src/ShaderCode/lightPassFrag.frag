@@ -176,15 +176,23 @@ void main()
     vec3 projCoords = fragPosLightSpace.xyz * .5 + .5;
     vec2 shadowTexelSize = 1. / vec2(textureSize(gDirShadowMap, 0));
     float lit = 0.;
+    float numCounted = 0.;
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
-            lit += texture(gDirShadowMap, projCoords + vec3(vec2(x, y) * shadowTexelSize, 0.));
+            vec3 updatedCoords = projCoords + vec3(vec2(x, y) * shadowTexelSize, 0.);
+            if (updatedCoords.z > 1.) { continue; }
+            lit += texture(gDirShadowMap, updatedCoords);
+            numCounted += 1.;
         }
     }
-    lit /= 9.;
+    numCounted = (numCounted == 0.) ? 1. : numCounted;
+    lit /= numCounted;
 
-    sum += CTBRDF(FragPos, WiDir, viewDir, Roughness) * // Bi-directional Reflective Distribution Function
-        Radiance(FragPos, WiDir, dirLight_z) * lit; // Incoming light
+    if (projCoords.z > 1.) lit = 1.;
+
+    sum += CTBRDF(FragPos, WiDir, viewDir, Roughness) *
+            Radiance(FragPos, WiDir, dirLight_z) *
+            lit;
 
     // PointLight
     for(int i = 0; i < pointLightCnt_z; i++) {

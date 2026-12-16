@@ -1,7 +1,7 @@
 #include "main.h"
 #include "global.h"
 
-enum class SceneMode { TestScene, ManyLights, Sponza };
+enum class SceneMode { TestScene, ManyLights, Sponza, Instanced, InstancedGrid };
 
 int main() {
     Window win(800, 600, "Test");
@@ -10,6 +10,8 @@ int main() {
 
     Scene sceneOne = testSceneOne();
     Scene lightScene = testManyLightsScene();
+    Scene instancedScene = instancedTestScene();
+    Scene instancedGrid = instancedGridScene();
     shared<ComplexDrawable> sponza = loadSponza();
     shared<ComplexDrawable> car = LoadComplexDrawableFromFilePath("../src/res/objects/car/scene.gltf");
     shared<ComplexDrawable> phoenix = LoadComplexDrawableFromFilePath("../src/res/objects/phoenix_bird/scene.gltf");
@@ -45,6 +47,7 @@ int main() {
     GraphicsPipeline pipeline(sItems, api);
 
     double prevTime = fpsTimer;
+    u32 lastFPS = 0;
 
     while(win.isOpen())
     {
@@ -61,6 +64,7 @@ int main() {
 
         frameCount++;
         if (t - fpsTimer >= 1.0) {
+            lastFPS = frameCount;
             std::cout << "FPS: " << frameCount << " (" << handler.pLights.size() << " point lights)\n";
             frameCount = 0;
             fpsTimer = t;
@@ -70,7 +74,9 @@ int main() {
             switch (sceneMode) {
                 case SceneMode::TestScene:  sceneMode = SceneMode::ManyLights; break;
                 case SceneMode::ManyLights: sceneMode = SceneMode::Sponza;     break;
-                case SceneMode::Sponza:     sceneMode = SceneMode::TestScene;  break;
+                case SceneMode::Sponza:     sceneMode = SceneMode::Instanced;  break;
+                case SceneMode::Instanced:  sceneMode = SceneMode::InstancedGrid; break;
+                case SceneMode::InstancedGrid: sceneMode = SceneMode::TestScene; break;
             }
 
             handler.pLights.clear();
@@ -78,6 +84,8 @@ int main() {
                 case SceneMode::TestScene:  setUpLighting(handler);         break;
                 case SceneMode::ManyLights: setUpManyPointLights(handler);  break;
                 case SceneMode::Sponza:     setUpSponzaLighting(handler);   break;
+                case SceneMode::Instanced:  setUpInstancedLighting(handler); break;
+                case SceneMode::InstancedGrid: setUpInstancedGridLighting(handler); break;
             }
         }
         toggleKeyWasPressed = win.isKeyPressed(GLFW_KEY_M);
@@ -96,6 +104,8 @@ int main() {
             case SceneMode::TestScene:  updateTestSceneOne(t, handler);   break;
             case SceneMode::ManyLights: updateManyLightsScene(t, handler); break;
             case SceneMode::Sponza:     updateSponzaScene(t, handler);     break;
+            case SceneMode::Instanced:  updateInstancedScene(t, handler);  break;
+            case SceneMode::InstancedGrid: break; // static scene, nothing to update
         }
 
         // Handle rendering
@@ -111,6 +121,12 @@ int main() {
             case SceneMode::Sponza:
                 win.draw(*sponza);
                 break;
+            case SceneMode::Instanced:
+                win.draw(instancedScene);
+                break;
+            case SceneMode::InstancedGrid:
+                win.draw(instancedGrid);
+                break;
         }
 
         win.display(pipeline);
@@ -119,7 +135,7 @@ int main() {
         for(auto& item : pipeline.items) {
             std::cout << item.name.value() << ": " << item.executionTime << "ms\n";
         }
-        std::cout << deltaT << "\n";
+        std::cout << deltaT << " : " << lastFPS << "\n";
 
     }
 

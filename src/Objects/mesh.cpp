@@ -55,12 +55,14 @@ void Mesh::init() {
 
 shared<Mesh> Mesh::tri() {
     shared<Mesh> m = std::make_shared<Mesh>(triDefaultVerts, triDefaultIndices);
+    m->generateNormals();
     m->generateTangents();
     return m;
 }
 
 shared<Mesh> Mesh::plane() {
     shared<Mesh> m = std::make_shared<Mesh>(planeDefaultVerts, planeDefaultIndices);
+    m->generateNormals();
     m->generateTangents();
     return m;
 }

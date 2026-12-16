@@ -14,6 +14,8 @@
 #include "Scenes/TestSceneOne.h"
 #include "Scenes/ManyLightsScene.h"
 #include "Scenes/SponzaScene.h"
+#include "Scenes/InstancedScene.h"
+#include "Scenes/InstancedGridScene.h"
 #include "pipelineItems.h"
 
 
