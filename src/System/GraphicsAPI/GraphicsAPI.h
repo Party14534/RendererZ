@@ -67,9 +67,10 @@ enum TextureFormat {
     SRGB = GL_SRGB,
     RGB = GL_RGB,
     RGBA = GL_RGBA,
+    RGBA12 = GL_RGBA12,
     RG16 = GL_RG16F,
     RGBA16 = GL_RGBA16F,
-    RGBA12 = GL_RGBA12,
+    RGBA32 = GL_RGBA32F,
     DEPTH = GL_DEPTH_COMPONENT
 };
 

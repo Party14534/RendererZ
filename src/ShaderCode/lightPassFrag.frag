@@ -40,6 +40,7 @@ uniform vec2 resolution_z;
 uniform vec3 view_pos_z;
 uniform mat4 projection_z;
 uniform mat4 lightSpaceMatrix_z;
+uniform mat4 view_z;
 
 #define PI 3.141592653589
 #define PI_RECIP 0.318309886
@@ -162,6 +163,12 @@ void main()
 {
     vec3 viewDir = normalize(view_pos_z - FragPos);
 
+    /* TODO: make better
+    if (FragPos.z == 0.) {
+        FragColor = vec4(vec3(0.992, 0.369, 0.325), 1.);
+        return;
+    }*/
+
     // LIGHT CODE
     float sao = texture(gSAOBlur, TexCoord).r;
 
@@ -206,5 +213,5 @@ void main()
     //sum += Albedo * mix(0.06, 1., Metallic) * sao; // HACK
     sum += Albedo * .12 * sao;
 
-    FragColor = showSao_z ? vec4(vec3(sao), 1.) : vec4(sum, 1.);
+    FragColor = showSao_z ? vec4(vec3(FragPos), 1.) : vec4(sum, 1.);
 }
