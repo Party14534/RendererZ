@@ -43,7 +43,7 @@ void GBuffer::init(u32 width, u32 height) {
     glGenFramebuffers(1, &ID);
     glBindFramebuffer(GL_FRAMEBUFFER, ID);
 
-    pos = Texture(RGBA32, width, height, RGBA, FLOAT, nullptr);
+    pos = Texture(RGBA16, width, height, RGBA, FLOAT, nullptr);
     pos.setTextureParameter(MIN_FILTER, NEAREST);
     pos.setTextureParameter(MAG_FILTER, NEAREST);
     pos.setTextureParameter(WRAP_S, MIRRORED_REPEAT);
